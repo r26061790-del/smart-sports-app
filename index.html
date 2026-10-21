@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="html-tag">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Insole Pro | نظام الصحة الرياضي المتكامل</title>
+    
+    <!-- Fonts & Libraries -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        medical: {
+                            bg: '#F4F7F6',
+                            card: '#FFFFFF',
+                            teal: '#00897B',
+                            mint: '#4DB6AC',
+                            cyan: '#00ACC1',
+                            silicon: '#D5E0DC',
+                            orange: '#FF9800',
+                            red: '#E53935'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #F4F7F6;
+            color: #37474F;
+            margin: 0;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Sidebar Transition */
+        #sidebar {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .sidebar-open { transform: translateX(0) !important; }
+        [dir="rtl"] #sidebar { transform: translateX(100%); right: 0; }
+        [dir="ltr"] #sidebar { transform: translateX(-100%); left: 0; }
+
+        .tab-content {
+            display: none;
+            animation: slideUp 0.4s ease-out;
+        }
+        .tab-content.active { display: block; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .nav-btn.active {
+            background-color: #00897B;
+            color: white !important;
+        }
+
+        .ring-svg { transform: rotate(-90deg); }
+        .ring-circle {
+            transition: stroke-dashoffset 1s ease-in-out;
+            stroke-linecap: round;
+        }
+
+        .pressure-point {
+            position: absolute;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            filter: blur(12px);
+            transition: all 0.3s ease;
+            opacity: 0.6;
+        }
+
+        .ios-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+        }
+        .ios-switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #D5E0DC;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 24px; width: 24px;
+            left: 2px; bottom: 2px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: #00897B; }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        .btn-toggle.active {
+            background-color: #00897B;
+            color: white !important;
+            border-color: #00897B;
+        }
+
+        /* Day Card States */
+        .day-card { transition: all 0.3s ease; border-width: 2px; }
+        
+        /* State 1: Active/Completed */
+        .day-card.state-active { border-color: #00897B; background-color: #00897B08; }
+        .day-card.state-active .icon-active { display: block; }
+        .day-card.state-active .icon-off, .day-card.state-active .icon-none { display: none; }
+        .day-card.state-active .status-text { color: #00897B; font-weight: 900; }
+
+        /* State 2: Off Day */
+        .day-card.state-off { border-color: #4DB6AC; background-color: #F4F7F6; }
+        .day-card.state-off .icon-off { display: block; }
+        .day-card.state-off .icon-active, .day-card.state-off .icon-none { display: none; }
+        .day-card.state-off .status-text { color: #4DB6AC; font-weight: 700; }
+
+        /* State 0: Inactive/None */
+        .day-card.state-none .icon-none { display: block; }
+        .day-card.state-none .icon-active, .day-card.state-none .icon-off { display: none; }
+        .day-card.state-none .status-text { color: #94A3B8; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #D5E0DC; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Sidebar Overlay -->
+    <div id="overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-[998] hidden opacity-0 transition-opacity duration-300"></div>
+
+    <!-- Sidebar Drawer -->
+    <aside id="sidebar" class="fixed top-0 bottom-0 w-80 bg-white z-[999] shadow-2xl flex flex-col p-6 overflow-y-auto custom-scrollbar">
+        <div class="flex justify-between items-center mb-10">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-medical-teal rounded-xl flex items-center justify-center text-white">
+                    <i data-lucide="activity" class="w-6 h-6"></i>
+                </div>
+                <h2 class="text-xl font-black text-medical-teal italic tracking-tighter">SMART INSOLE</h2>
+            </div>
+            <button onclick="toggleSidebar()" class="w-10 h-10 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors">
+                <i data-lucide="x" class="w-6 h-6 text-slate-400"></i>
+            </button>
+        </div>
+
+        <nav class="space-y-2 flex-1">
+            <button onclick="showTab('home')" class="nav-btn w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all hover:bg-medical-bg group active" id="nav-home">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span class="font-bold">لوحة التحكم</span>
+            </button>
+            <button onclick="showTab('analysis')" class="nav-btn w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all hover:bg-medical-bg group" id="nav-analysis">
+                <i data-lucide="footprints" class="w-5 h-5"></i>
+                <span class="font-bold">تحليل التكنيك</span>
+            </button>
+            <button onclick="showTab('achievements')" class="nav-btn w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all hover:bg-medical-bg group" id="nav-achievements">
+                <i data-lucide="calendar-check" class="w-5 h-5"></i>
+                <span class="font-bold">التزام الأسبوع</span>
+            </button>
+            <button onclick="showTab('device')" class="nav-btn w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all hover:bg-medical-bg group" id="nav-device">
+                <i data-lucide="battery-charging" class="w-5 h-5"></i>
+                <span class="font-bold">الشحن والبطارية</span>
+            </button>
+            <button onclick="showTab('profile')" class="nav-btn w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all hover:bg-medical-bg group" id="nav-profile">
+                <i data-lucide="user-circle" class="w-5 h-5"></i>
+                <span class="font-bold">الملف الشخصي</span>
+            </button>
+            <button onclick="showTab('settings')" class="nav-btn w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all hover:bg-medical-bg group" id="nav-settings">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span class="font-bold">الإعدادات</span>
+            </button>
+        </nav>
+
+        <div class="mt-10 p-5 bg-medical-bg rounded-2xl border border-medical-silicon cursor-pointer hover:bg-medical-silicon/20 transition-all" onclick="showTab('device')">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">بطارية الفرشة</span>
+                <span class="text-[10px] font-black text-medical-teal uppercase">88%</span>
+            </div>
+            <div class="w-full bg-medical-silicon h-1.5 rounded-full overflow-hidden">
+                <div class="bg-medical-teal h-full w-[88%]"></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Header -->
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-[900] px-6 py-4 border-b border-medical-silicon">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()" class="w-12 h-12 rounded-2xl hover:bg-medical-bg flex items-center justify-center transition-all border border-medical-silicon group">
+                    <i data-lucide="menu" class="w-6 h-6 text-medical-teal group-hover:scale-110 transition-transform"></i>
+                </button>
+                <div class="hidden md:block">
+                    <h1 class="text-lg font-black text-medical-teal">Smart Insole Pro</h1>
+                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest" id="header-date"></p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <button onclick="toggleLanguage()" class="hidden sm:flex items-center gap-2 px-4 py-2 rounded-xl bg-medical-teal/10 text-medical-teal font-black text-xs border border-medical-teal/20 hover:bg-medical-teal/20 transition-all">
+                    <i data-lucide="languages" class="w-4 h-4"></i>
+                    <span id="lang-btn-text">English EN</span>
+                </button>
+                <div onclick="showTab('profile')" class="w-10 h-10 rounded-full bg-medical-silicon flex items-center justify-center overflow-hidden border-2 border-white shadow-sm cursor-pointer hover:scale-105 transition-all group">
+                    <i data-lucide="user" class="w-6 h-6 text-slate-500 group-hover:text-medical-teal"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
+        
+        <!-- TAB: DASHBOARD -->
+        <div id="tab-home" class="tab-content active space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                
+                <!-- Activity Rings -->
+                <div class="lg:col-span-5 bg-white p-8 rounded-[40px] shadow-sm border border-medical-silicon flex flex-col items-center">
+                    <h3 class="w-full text-lg font-black mb-8 text-slate-700">النشاط اليومي</h3>
+                    
+                    <div class="relative w-64 h-64 flex items-center justify-center">
+                        <svg class="ring-svg w-full h-full" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="42" stroke="#00897B11" stroke-width="9" fill="transparent" />
+                            <circle id="ring-steps" class="ring-circle" cx="50" cy="50" r="42" stroke="#00897B" stroke-width="9" fill="transparent" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+                            <circle cx="50" cy="50" r="32" stroke="#FF980011" stroke-width="9" fill="transparent" />
+                            <circle id="ring-cals" class="ring-circle" cx="50" cy="50" r="32" stroke="#FF9800" stroke-width="9" fill="transparent" stroke-dasharray="201.06" stroke-dashoffset="201.06" />
+                        </svg>
+                        
+                        <div class="absolute flex flex-col items-center gap-1">
+                            <i data-lucide="footprints" class="w-6 h-6 text-medical-teal"></i>
+                            <i data-lucide="flame" class="w-6 h-6 text-medical-orange"></i>
+                        </div>
+                    </div>
+
+                    <div class="w-full mt-10 grid grid-cols-2 gap-4">
+                        <div class="text-center p-4 bg-medical-bg rounded-2xl">
+                            <p class="text-[10px] font-black text-slate-400 uppercase mb-1">الخطوات</p>
+                            <p class="text-2xl font-black font-mono text-medical-teal" id="val-steps">0</p>
+                            <p class="text-[9px] font-bold text-slate-400 mt-1">الهدف: <span id="val-steps-goal">--</span></p>
+                        </div>
+                        <div class="text-center p-4 bg-medical-bg rounded-2xl">
+                            <p class="text-[10px] font-black text-slate-400 uppercase mb-1">السعرات</p>
+                            <p class="text-2xl font-black font-mono text-medical-orange" id="val-cals">0</p>
+                            <p class="text-[9px] font-bold text-slate-400 mt-1">المحروقة اليوم</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 space-y-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div onclick="showTab('analysis')" class="bg-white p-8 rounded-[32px] shadow-sm border border-medical-silicon hover:border-medical-teal transition-all cursor-pointer group">
+                            <div class="flex items-center gap-4 text-medical-cyan mb-4">
+                                <i data-lucide="activity" class="w-6 h-6"></i>
+                                <span class="text-xs font-black uppercase tracking-widest">جودة المشية</span>
+                            </div>
+                            <p class="text-4xl font-black font-mono" id="dash-score">92%</p>
+                            <p class="text-[10px] text-slate-400 font-bold mt-2">تكنيك مثالي. استمر!</p>
+                        </div>
+                        <div onclick="showTab('achievements')" class="bg-white p-8 rounded-[32px] shadow-sm border border-medical-silicon hover:border-medical-teal transition-all cursor-pointer group">
+                            <div class="flex items-center gap-4 text-medical-orange mb-4">
+                                <i data-lucide="zap" class="w-6 h-6"></i>
+                                <span class="text-xs font-black uppercase tracking-widest">سلسلة الإنجاز</span>
+                            </div>
+                            <p class="text-4xl font-black font-mono" id="dash-streak">0</p>
+                            <p class="text-[10px] text-slate-400 font-bold mt-2">التزامك الأسبوعي الحالي</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-[32px] shadow-sm border border-medical-silicon">
+                        <h3 class="text-lg font-bold mb-6 text-slate-700">معدل النشاط والضغط</h3>
+                        <div class="h-60">
+                            <canvas id="homeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: ANALYSIS -->
+        <div id="tab-analysis" class="tab-content space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div class="lg:col-span-7 bg-white p-12 rounded-[48px] shadow-sm border border-medical-silicon flex flex-col items-center justify-center relative min-h-[600px]">
+                    <h3 class="absolute top-8 text-xl font-black text-medical-teal">خريطة الضغط الحرارية</h3>
+                    <div class="relative w-64 h-[450px] mt-10">
+                        <svg viewBox="0 0 200 400" class="w-full h-full opacity-10 fill-medical-silicon">
+                            <path d="M100,20 C60,20 40,60 40,120 C40,180 70,220 70,280 C70,340 50,360 50,380 C50,400 150,400 150,380 C150,360 130,340 130,280 C130,220 160,180 160,120 C160,60 140,20 100,20 Z" />
+                        </svg>
+                        <div id="p-toes" class="pressure-point bg-medical-mint" style="top: 8%; left: 40%;"></div>
+                        <div id="p-ball-r" class="pressure-point bg-medical-mint" style="top: 22%; right: 15%;"></div>
+                        <div id="p-ball-l" class="pressure-point bg-medical-mint" style="top: 22%; left: 15%;"></div>
+                        <div id="p-arch" class="pressure-point bg-medical-mint" style="top: 50%; left: 40%;"></div>
+                        <div id="p-heel" class="pressure-point bg-medical-mint" style="bottom: 8%; left: 40%;"></div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-white p-8 rounded-[32px] shadow-sm border border-medical-silicon">
+                        <h3 class="text-lg font-bold mb-6 text-slate-700">محاكاة أخطاء التكنيك</h3>
+                        <div class="grid grid-cols-1 gap-4">
+                            <button onclick="simError('heel')" class="flex items-center justify-between p-5 rounded-2xl bg-medical-bg border border-transparent hover:border-medical-teal transition-all group">
+                                <span class="font-bold text-sm">تجربة هبوط كعب حاد</span>
+                                <i data-lucide="alert-circle" class="text-medical-orange w-5 h-5"></i>
+                            </button>
+                            <button onclick="simError('stride')" class="flex items-center justify-between p-5 rounded-2xl bg-medical-bg border border-transparent hover:border-medical-teal transition-all group">
+                                <span class="font-bold text-sm">تجربة خطوة طويلة جداً</span>
+                                <i data-lucide="ruler" class="text-medical-teal w-5 h-5"></i>
+                            </button>
+                            <button onclick="simError('unbalanced')" class="flex items-center justify-between p-5 rounded-2xl bg-medical-bg border border-transparent hover:border-medical-teal transition-all group">
+                                <span class="font-bold text-sm">تجربة ضغط غير متكافئ</span>
+                                <i data-lucide="scale" class="text-medical-cyan w-5 h-5"></i>
+                            </button>
+                            <button onclick="simError('form')" class="flex items-center justify-between p-5 rounded-2xl bg-medical-teal/5 border-2 border-medical-teal/20 hover:border-medical-teal transition-all group">
+                                <span class="font-black text-sm text-medical-teal uppercase">تجربة تكنيك خاطئ بالرياضة</span>
+                                <i data-lucide="dumbbell" class="text-medical-teal w-6 h-6 animate-pulse"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="alert-box" class="hidden bg-medical-red/5 p-8 rounded-[32px] border-2 border-medical-red/20 animate-bounce">
+                        <div class="flex gap-4">
+                            <i data-lucide="shield-alert" class="w-8 h-8 text-medical-red"></i>
+                            <div>
+                                <h4 class="font-black text-medical-red text-lg" id="alert-title">تنبيه!</h4>
+                                <p class="text-sm text-slate-500 font-bold leading-relaxed mt-1" id="alert-msg"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: WEEKLY COMMITMENT -->
+        <div id="tab-achievements" class="tab-content space-y-8">
+            <div class="bg-white p-10 rounded-[48px] shadow-sm border border-medical-silicon">
+                <div class="flex flex-col md:flex-row justify-between items-start mb-12 gap-6">
+                    <div>
+                        <h3 class="text-2xl font-black text-medical-teal">سجل التزام الأسبوع</h3>
+                        <p class="text-xs text-slate-400 font-bold mt-2 uppercase tracking-widest">Weekly Healthy Commitment Tracker</p>
+                    </div>
+                    
+                    <div class="flex flex-col items-end gap-4 w-full md:w-auto">
+                        <!-- Weekly Target Selector -->
+                        <div class="flex flex-col gap-2 w-full md:w-auto">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">هدف الأيام النشطة للأسبوع</label>
+                            <select id="weekly-target" onchange="updateStreak()" class="px-4 py-3 rounded-xl bg-medical-bg border-2 border-medical-silicon font-black text-sm outline-none focus:border-medical-teal transition-all">
+                                <option value="3">3 أيام أسبوعياً</option>
+                                <option value="4">4 أيام أسبوعياً</option>
+                                <option value="5" selected>5 أيام أسبوعياً</option>
+                                <option value="6">6 أيام أسبوعياً</option>
+                                <option value="7">طوال الأسبوع 7 أيام</option>
+                            </select>
+                        </div>
+                        
+                        <div class="flex items-center gap-3 px-6 py-4 bg-medical-teal text-white rounded-[24px] shadow-lg shadow-medical-teal/20">
+                            <i data-lucide="zap" class="w-6 h-6"></i>
+                            <span class="font-black text-lg" id="streak-badge">سلسلة إنجاز: 0 أيام نشطة</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6">
+                    <!-- Week Cards (Generated in JS) -->
+                    <div id="day-container" class="contents">
+                        <!-- Sunday to Saturday cards will be here -->
+                    </div>
+                </div>
+
+                <div class="mt-16 p-8 bg-medical-bg rounded-[40px] border border-medical-silicon flex flex-col md:flex-row items-center gap-10">
+                    <div class="w-32 h-32 bg-medical-teal/10 rounded-full flex items-center justify-center text-medical-teal shadow-inner shrink-0">
+                        <i data-lucide="heart" class="w-16 h-16 fill-current"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex justify-between items-center mb-4">
+                            <h4 class="text-xl font-black text-medical-teal">حالة الالتزام الصحي الذكية</h4>
+                            <span id="progress-pct" class="text-2xl font-black text-medical-teal">0%</span>
+                        </div>
+                        <div class="w-full bg-medical-silicon h-3 rounded-full overflow-hidden mb-4">
+                            <div id="progress-bar" class="bg-medical-teal h-full transition-all duration-700" style="width: 0%"></div>
+                        </div>
+                        <p class="text-sm text-slate-600 font-medium leading-relaxed" id="commitment-summary">ابدأ رحلة الالتزام بخطتك اليوم.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: DEVICE STATUS -->
+        <div id="tab-device" class="tab-content space-y-8">
+            <div class="max-w-4xl mx-auto space-y-8">
+                <div class="bg-white p-12 rounded-[48px] shadow-sm border border-medical-silicon text-center relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-64 h-64 bg-medical-teal/5 rounded-full -translate-y-32 translate-x-32"></div>
+                    <h3 class="text-2xl font-black text-medical-teal mb-12">حالة الشحن والبطارية</h3>
+                    <div class="flex flex-col items-center space-y-8">
+                        <div class="relative w-72 h-32 bg-medical-bg rounded-[32px] border-8 border-medical-silicon flex items-center p-3">
+                            <div class="bg-medical-teal h-full rounded-[20px] transition-all duration-1000 flex items-center justify-center text-white font-black text-xl" style="width: 88%">88%</div>
+                            <div class="absolute -left-4 w-4 h-12 bg-medical-silicon rounded-l-lg"></div>
+                            <div class="absolute inset-0 flex items-center justify-center text-white mix-blend-overlay">
+                                <i data-lucide="zap" class="w-12 h-12 animate-pulse"></i>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full mt-10">
+                            <div class="p-6 bg-medical-bg rounded-[32px] border border-medical-silicon flex flex-col items-center">
+                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">بطارية الفرشة (ESP32)</span>
+                                <p class="text-3xl font-black text-medical-teal">88%</p>
+                            </div>
+                            <div class="p-6 bg-medical-bg rounded-[32px] border border-medical-silicon flex flex-col items-center">
+                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">المقبس المغناطيسي</span>
+                                <p class="text-3xl font-black text-medical-mint">متصل</p>
+                            </div>
+                            <div class="p-6 bg-medical-bg rounded-[32px] border border-medical-silicon flex flex-col items-center">
+                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">حالة الاتصال اللاسلكي</span>
+                                <p class="text-xl font-black text-medical-cyan">Wi-Fi Active</p>
+                            </div>
+                            <div class="p-6 bg-medical-bg rounded-[32px] border border-medical-silicon flex flex-col items-center">
+                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">وقت إعادة الشحن</span>
+                                <p class="text-xl font-black text-medical-orange">بعد 3 أيام</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: PROFILE -->
+        <div id="tab-profile" class="tab-content space-y-8">
+            <div class="bg-white p-10 rounded-[48px] shadow-sm border border-medical-silicon max-w-4xl mx-auto">
+                <div class="flex flex-col md:flex-row gap-12">
+                    <div class="md:w-1/3 flex flex-col items-center space-y-6">
+                        <div class="w-40 h-40 rounded-[48px] bg-medical-teal/10 border-4 border-white shadow-xl flex items-center justify-center text-medical-teal relative overflow-hidden group">
+                            <i data-lucide="user" class="w-20 h-20 group-hover:scale-110 transition-transform"></i>
+                        </div>
+                        <div class="text-center">
+                            <h3 class="text-2xl font-black text-slate-700">المستخدم</h3>
+                            <p class="text-xs text-medical-teal font-black mt-1">عضو Elite</p>
+                        </div>
+                    </div>
+                    <div class="flex-1 space-y-8">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">الجنس</label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <button onclick="setGender('male')" id="g-male" class="btn-toggle p-4 rounded-2xl bg-medical-bg border border-transparent font-black text-xs active">ذكر 👦</button>
+                                    <button onclick="setGender('female')" id="g-female" class="btn-toggle p-4 rounded-2xl bg-medical-bg border border-transparent font-black text-xs">أنثى 👧</button>
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">الطول (سم)</label>
+                                <input type="number" id="p-height" value="175" onchange="updateProfile()" class="w-full bg-medical-bg rounded-2xl px-5 py-4 font-black outline-none focus:ring-2 focus:ring-medical-teal">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">الوزن (كجم)</label>
+                                <input type="number" id="p-weight" value="75" onchange="updateProfile()" class="w-full bg-medical-bg rounded-2xl px-5 py-4 font-black outline-none focus:ring-2 focus:ring-medical-teal">
+                            </div>
+                        </div>
+                        <div class="p-6 bg-medical-bg rounded-[32px] border border-medical-silicon grid grid-cols-2 gap-8">
+                            <div>
+                                <p class="text-[9px] font-black text-slate-400 uppercase mb-2">طول الخطوة المثالي</p>
+                                <p class="text-xl font-black text-medical-teal" id="res-stride">--</p>
+                            </div>
+                            <div>
+                                <p class="text-[9px] font-black text-slate-400 uppercase mb-2">توقع الحرق النشط</p>
+                                <p class="text-xl font-black text-medical-orange" id="res-burn">--</p>
+                            </div>
+                        </div>
+                        <button onclick="saveProfile()" class="w-full p-5 bg-medical-teal text-white font-black rounded-[24px] shadow-xl shadow-medical-teal/20 hover:scale-[1.02] active:scale-95 transition-all">حفظ وتحديث البيانات</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: SETTINGS -->
+        <div id="tab-settings" class="tab-content space-y-8">
+            <div class="max-w-2xl mx-auto bg-white p-10 rounded-[48px] shadow-sm border border-medical-silicon space-y-8">
+                <h3 class="text-2xl font-black text-medical-teal mb-6">إعدادات النظام</h3>
+                <div class="space-y-6">
+                    <div class="flex items-center justify-between p-6 bg-medical-bg rounded-[24px]">
+                        <div class="flex items-center gap-4">
+                            <i data-lucide="volume-2" class="text-medical-teal"></i>
+                            <span class="font-bold text-sm">التنبيهات الصوتية</span>
+                        </div>
+                        <label class="ios-switch">
+                            <input type="checkbox" id="s-audio" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between p-6 bg-medical-bg rounded-[24px]">
+                        <div class="flex items-center gap-4">
+                            <i data-lucide="smartphone" class="text-medical-teal"></i>
+                            <span class="font-bold text-sm">تنبيه الاهتزاز</span>
+                        </div>
+                        <label class="ios-switch">
+                            <input type="checkbox" id="s-vibrate" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <button onclick="resetApp()" class="w-full p-4 text-medical-red font-black text-sm border-2 border-medical-red/10 rounded-2xl hover:bg-medical-red/5 transition-all">إعادة ضبط المصنع</button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- Core State ---
+        lucide.createIcons();
+        let currentTab = 'home';
+        let lang = 'ar';
+        let user = { gender: 'male', height: 175, weight: 75, goal: 10000 };
+        let stats = { steps: 7240, cals: 380 };
+        // States: 0=None, 1=Active, 2=Off
+        let weeklyStates = [0, 0, 0, 0, 0, 0, 0]; 
+        const dayNames = {
+            ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+            en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+        };
+        let audioCtx = null;
+        let homeChart = null;
+
+        // --- Initialization ---
+        window.onload = () => {
+            updateHeaderDate();
+            renderWeeklyCards();
+            loadProfile();
+            initChart();
+            updateDashboard();
+            updateStreak();
+        };
+
+        function updateHeaderDate() {
+            const options = { weekday: 'long', day: 'numeric', month: 'long' };
+            document.getElementById('header-date').innerText = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', options);
+        }
+
+        // --- Navigation ---
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            sidebar.classList.toggle('sidebar-open');
+            overlay.classList.toggle('hidden');
+            setTimeout(() => overlay.style.opacity = sidebar.classList.contains('sidebar-open') ? '1' : '0', 10);
+        }
+
+        function showTab(tabId) {
+            currentTab = tabId;
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) activeBtn.classList.add('active');
+            if (window.innerWidth < 1024) {
+                const sidebar = document.getElementById('sidebar');
+                if(sidebar.classList.contains('sidebar-open')) toggleSidebar();
+            }
+            if (tabId === 'home') initChart();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleLanguage() {
+            lang = lang === 'ar' ? 'en' : 'ar';
+            const html = document.getElementById('html-tag');
+            html.dir = lang === 'ar' ? 'rtl' : 'ltr';
+            html.lang = lang;
+            document.getElementById('lang-btn-text').innerText = lang === 'ar' ? 'English EN' : 'العربية AR';
+            updateHeaderDate();
+            renderWeeklyCards();
+        }
+
+        // --- Weekly Tracker Logic ---
+        function renderWeeklyCards() {
+            const container = document.getElementById('day-container');
+            container.innerHTML = '';
+            dayNames[lang].forEach((name, i) => {
+                const card = document.createElement('div');
+                card.id = `day-${i}`;
+                card.onclick = () => toggleDay(i);
+                card.className = `day-card p-6 rounded-[32px] border-2 border-medical-silicon flex flex-col items-center gap-4 transition-all hover:scale-105 cursor-pointer bg-white state-none`;
+                
+                card.innerHTML = `
+                    <div class="icon-active hidden w-12 h-12 rounded-full bg-medical-teal/10 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-8 h-8 text-medical-teal"></i></div>
+                    <div class="icon-off hidden w-12 h-12 rounded-full bg-medical-mint/10 flex items-center justify-center"><i data-lucide="coffee" class="w-8 h-8 text-medical-mint"></i></div>
+                    <div class="icon-none w-12 h-12 rounded-full bg-slate-50 flex items-center justify-center text-slate-300"><i data-lucide="circle" class="w-8 h-8"></i></div>
+                    <p class="font-black text-sm">${name}</p>
+                    <p class="status-text text-[9px] font-bold uppercase">${lang === 'ar' ? 'غير نشط' : 'Inactive'}</p>
+                `;
+                container.appendChild(card);
+                updateCardUI(i);
+            });
+            lucide.createIcons();
+        }
+
+        function toggleDay(i) {
+            weeklyStates[i] = (weeklyStates[i] + 1) % 3;
+            updateCardUI(i);
+            updateStreak();
+            saveProfile();
+        }
+
+        function updateCardUI(i) {
+            const card = document.getElementById(`day-${i}`);
+            if (!card) return;
+            card.classList.remove('state-none', 'state-active', 'state-off');
+            const statusText = card.querySelector('.status-text');
+            
+            if (weeklyStates[i] === 1) {
+                card.classList.add('state-active');
+                statusText.innerText = lang === 'ar' ? "التزم والمشي صحي ومكتمل ✅" : "Active & Healthy Step ✅";
+            } else if (weeklyStates[i] === 2) {
+                card.classList.add('state-off');
+                statusText.innerText = lang === 'ar' ? "يوم راحة (Off Day) - محتسب" : "Off Day - Planned";
+            } else {
+                card.classList.add('state-none');
+                statusText.innerText = lang === 'ar' ? "لم يكتمل / غير نشط" : "Inactive / Incomplete";
+            }
+        }
+
+        function updateStreak() {
+            const activeDays = weeklyStates.filter(s => s === 1).length;
+            const offDays = weeklyStates.filter(s => s === 2).length;
+            const target = parseInt(document.getElementById('weekly-target').value);
+            
+            const badge = document.getElementById('streak-badge');
+            badge.innerText = lang === 'ar' 
+                ? `سلسلة إنجاز: ${activeDays} أيام نشطة + ${offDays} يوم راحة`
+                : `Streak: ${activeDays} Active + ${offDays} Off Days`;
+            
+            document.getElementById('dash-streak').innerText = activeDays;
+            
+            // Progress Calculation: (Active Days / Target) * 100
+            const progress = Math.min(Math.round((activeDays / target) * 100), 100);
+            document.getElementById('progress-pct').innerText = progress + "%";
+            document.getElementById('progress-bar').style.width = progress + "%";
+            
+            const summary = document.getElementById('commitment-summary');
+            if (activeDays >= target) {
+                summary.innerText = lang === 'ar' 
+                    ? `التزام استثنائي! لقد حققت هدفك الأسبوعي (${target} أيام) مع الالتزام بأيام الراحة المحددة 🏆.`
+                    : `Exceptional commitment! You reached your weekly target (${target} days) while taking planned off days 🏆.`;
+            } else if (activeDays > 0) {
+                summary.innerText = lang === 'ar'
+                    ? `استمر في التقدم! لقد أكملت ${activeDays} أيام نشطة من أصل ${target} أيام مستهدفة. أيام الراحة تساعدك على الاستشفاء.`
+                    : `Keep going! You've completed ${activeDays} active days out of your ${target} day target. Off days help recovery.`;
+            } else {
+                summary.innerText = lang === 'ar'
+                    ? "ابدأ رحلة الالتزام بخطتك اليوم. اختر هدفك الأسبوعي وابدأ في تسجيل أيام نشاطك وراحتك."
+                    : "Start your commitment journey today. Choose your weekly goal and track your active and off days.";
+            }
+        }
+
+        // --- Profile Logic ---
+        function setGender(g) {
+            user.gender = g;
+            document.querySelectorAll('[id^="g-"]').forEach(b => b.classList.remove('active'));
+            document.getElementById(`g-${g}`).classList.add('active');
+            updateProfile();
+        }
+
+        function updateProfile() {
+            const h = parseFloat(document.getElementById('p-height').value) || 175;
+            const w = parseFloat(document.getElementById('p-weight').value) || 75;
+            const strideFactor = user.gender === 'male' ? 0.415 : 0.413;
+            const stride = (h * strideFactor).toFixed(1);
+            document.getElementById('res-stride').innerText = stride + (lang === 'ar' ? " سم" : " cm");
+            document.getElementById('res-burn').innerText = (w * 0.05).toFixed(0) + (lang === 'ar' ? " سعرة/كم" : " kcal/km");
+            updateDashboard();
+        }
+
+        function saveProfile() {
+            user.height = document.getElementById('p-height').value;
+            user.weight = document.getElementById('p-weight').value;
+            const target = document.getElementById('weekly-target').value;
+            localStorage.setItem('si_pro_v6', JSON.stringify({ user, weeklyStates, weeklyTarget: target }));
+        }
+
+        function loadProfile() {
+            const saved = localStorage.getItem('si_pro_v6');
+            if (saved) {
+                const data = JSON.parse(saved);
+                user = data.user;
+                weeklyStates = data.weeklyStates || [0, 0, 0, 0, 0, 0, 0];
+                if(data.weeklyTarget) document.getElementById('weekly-target').value = data.weeklyTarget;
+                document.getElementById('p-height').value = user.height;
+                document.getElementById('p-weight').value = user.weight;
+                setGender(user.gender);
+                weeklyStates.forEach((s, idx) => updateCardUI(idx));
+            }
+            updateProfile();
+            updateStreak();
+        }
+
+        // --- Dashboard ---
+        function updateDashboard() {
+            const stepPct = Math.min(stats.steps / 10000, 1);
+            const calPct = Math.min(stats.cals / 500, 1);
+            document.getElementById('ring-steps').style.strokeDashoffset = 263.89 * (1 - stepPct);
+            document.getElementById('ring-cals').style.strokeDashoffset = 201.06 * (1 - calPct);
+            document.getElementById('val-steps').innerText = stats.steps.toLocaleString();
+            document.getElementById('val-cals').innerText = stats.cals.toLocaleString();
+            document.getElementById('val-steps-goal').innerText = "10,000";
+        }
+
+        // --- Analysis Simulator ---
+        function simError(type) {
+            const box = document.getElementById('alert-box');
+            const title = document.getElementById('alert-title');
+            const msg = document.getElementById('alert-msg');
+            resetHeatmap();
+            box.classList.remove('hidden');
+
+            const errors = {
+                'heel': { 
+                    ar: ["هبوط كعب حاد", "تجنب الهبوط القوي على الكعب لحماية الركبة."], 
+                    en: ["Heel-Strike Error", "Avoid heavy impact on the heel to protect your knee."],
+                    s: 'p-heel', c: '#E53935', f: 200 
+                },
+                'stride': { 
+                    ar: ["خطوة طويلة جداً", "خطوتك تتجاوز مركز ثقلك. قصر خطواتك لزيادة الكفاءة."], 
+                    en: ["Over-striding", "Step length exceeds center of gravity. Shorten stride for efficiency."],
+                    s: 'p-toes', c: '#FF9800', f: 300 
+                },
+                'unbalanced': { 
+                    ar: ["ضغط غير متوازن", "وازن حملك بالتساوي بين القدمين."], 
+                    en: ["Unbalanced Pressure", "Distribute your load equally between both feet."],
+                    s: 'p-ball-r', c: '#E53935', f: 400 
+                },
+                'form': { 
+                    ar: ["تكنيك رياضي خاطئ", "تم رصد انحناء خاطئ في الظهر أو ميلان في الركبتين. استقم فوراً!"], 
+                    en: ["Wrong Exercise Form", "Incorrect back arch or knee inward tilt detected. Align immediately!"],
+                    s: 'p-arch', c: '#00897B', f: 500 
+                }
+            };
+
+            const err = errors[type];
+            title.innerText = err[lang][0];
+            msg.innerText = err[lang][1];
+            const sensor = document.getElementById(err.s);
+            sensor.style.backgroundColor = err.c;
+            sensor.style.opacity = '1';
+            sensor.style.transform = 'scale(2)';
+            if (document.getElementById('s-audio').checked) playTone(err.f);
+            setTimeout(() => { box.classList.add('hidden'); resetHeatmap(); }, 5000);
+        }
+
+        function resetHeatmap() {
+            ['p-toes', 'p-ball-r', 'p-ball-l', 'p-arch', 'p-heel'].forEach(id => {
+                const el = document.getElementById(id);
+                el.style.backgroundColor = '#4DB6AC';
+                el.style.opacity = '0.6';
+                el.style.transform = 'scale(1)';
+            });
+        }
+
+        function playTone(freq) {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.5);
+        }
+
+        function initChart() {
+            if (homeChart) homeChart.destroy();
+            const ctx = document.getElementById('homeChart').getContext('2d');
+            homeChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array(24).fill(''),
+                    datasets: [{
+                        data: Array(24).fill(0).map(() => Math.random() * 5),
+                        borderColor: '#00897B',
+                        borderWidth: 3,
+                        fill: true,
+                        backgroundColor: 'rgba(0, 137, 123, 0.1)',
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
+            });
+        }
+
+        function resetApp() {
+            if (confirm(lang === 'ar' ? "إعادة ضبط جميع البيانات؟" : "Reset all data?")) { localStorage.clear(); location.reload(); }
+        }
+    </script>
+</body>
+</html>
