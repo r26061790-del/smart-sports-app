@@ -1,166 +1,146 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>تنس الطاولة 3D - التعليم والقوانين</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
-button{cursor:pointer;border:0;border-radius:10px;padding:12px 20px;font-weight:bold}
-header{text-align:center;padding:22px;background:#17263b}
-header h1{color:#50e3c2;margin:0 0 8px}
-nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:15px;background:#1b2a40}
-nav button,.action{background:#50e3c2;color:#10202c}
-nav button:hover,.action:hover{background:#8cf5df}
-main{max-width:1000px;margin:auto;padding:20px}
-.panel{background:#1b2a40;padding:22px;border-radius:16px;margin:18px 0}
-h2{color:#50e3c2}
-h3{color:#50e3c2}
-p,li{line-height:2}
-#game-area{height:380px;background:#080f1c;border-radius:14px;overflow:hidden;position:relative}
-#game-area canvas{display:block;width:100%;height:100%}
-#slide{min-height:260px}
-#slide h3{text-align:center;font-size:25px}
-.controls{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}
-#slide-count{color:#50e3c2;font-weight:bold}
-.hidden{display:none}
-.rule-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.rule-card{background:#263b55;border-radius:12px;padding:15px}
-footer{text-align:center;padding:25px;color:#aabbd0}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#04080f">
+<title>تنس الطاولة 3D</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header>
-<h1>🏓 عالم تنس الطاولة</h1>
-<p>العب وتعلم القوانين والمهارات والوضعيات الأساسية</p>
-</header>
+<!-- شاشة اللعبة ثلاثية الأبعاد -->
+<canvas id="scene"></canvas>
 
-<nav>
-<button onclick="showSection('game')">اللعبة</button>
-<button onclick="showSection('rules')">قوانين اللعبة</button>
-<button onclick="showSection('lessons')">الشرائح التعليمية</button>
-<button onclick="showSection('positions')">وضعيات اللعب</button>
-</nav>
+<!-- ==================== الواجهة أثناء اللعب ==================== -->
+<div id="hud" class="hud is-hidden">
 
-<main>
+  <div class="hud-bar">
+    <button id="btn-rules-top" class="chip" type="button">قوانين وطريقة اللعب</button>
 
-<section id="game" class="panel">
-<h2>🏓 لعبة تنس الطاولة ثلاثية الأبعاد</h2>
-<p>هذه مساحة عرض اللعبة. أضيفي محرك اللعبة الأصلي لاحقًا إذا كان لديك ملف game.js.</p>
-<div id="game-area"></div>
-<p>يمكنك استخدام هذا القسم لعرض لعبة Three.js عند إضافة كود المحرك.</p>
-</section>
+    <div class="scoreboard">
+      <div class="team">
+        <span class="team-name">أنت</span>
+        <span class="team-score" id="score-player">0</span>
+      </div>
+      <div class="colon">:</div>
+      <div class="team">
+        <span class="team-score" id="score-ai">0</span>
+        <span class="team-name">الخصم</span>
+      </div>
+      <div class="meta">
+        <span id="games-line">الأشواط 0 - 0</span>
+        <span class="dot">•</span>
+        <span id="serve-line">الخدمة: أنت</span>
+      </div>
+    </div>
 
-<section id="rules" class="panel hidden">
-<h2>📘 قوانين تنس الطاولة</h2>
-<div class="rule-grid">
-<div class="rule-card"><h3>عدد اللاعبين</h3><p>تُلعب فرديًا بين لاعبين أو زوجيًا بين فريقين، في كل فريق لاعبان.</p></div>
-<div class="rule-card"><h3>عدد النقاط</h3><p>الشوط 11 نقطة، ويجب الفوز بفارق نقطتين على الأقل.</p></div>
-<div class="rule-card"><h3>الإرسال</h3><p>تُرمى الكرة من راحة اليد المفتوحة إلى الأعلى بما لا يقل عن 16 سم ثم تُضرب أثناء نزولها.</p></div>
-<div class="rule-card"><h3>تبادل الإرسال</h3><p>يتغير الإرسال كل نقطتين، وبعد كل نقطة عند التعادل 10-10.</p></div>
-<div class="rule-card"><h3>لمس الشبكة</h3><p>إذا لمس الإرسال الشبكة ووصل إلى ملعب المستقبل بصورة صحيحة، تُعاد النقطة.</p></div>
-<div class="rule-card"><h3>الفوز بالمباراة</h3><p>تُلعب المباراة عادة من أفضل 5 أو 7 أشواط.</p></div>
-<div class="rule-card"><h3>اللعب الزوجي</h3><p>يكون الإرسال قطريًا، ويتبادل اللاعبون ضرب الكرة بالتناوب.</p></div>
-<div class="rule-card"><h3>الأخطاء</h3><p>من الأخطاء لمس الطاولة باليد الحرة أو تحريكها أو تنفيذ إرسال غير قانوني.</p></div>
-</div>
-</section>
+    <button id="btn-pause" class="chip" type="button">إيقاف مؤقت</button>
+  </div>
 
-<section id="lessons" class="panel hidden">
-<h2>📚 الشرائح التعليمية</h2>
-<div id="slide" class="rule-card">
-<h3 id="slide-title"></h3>
-<div id="slide-content"></div>
-</div>
-<div class="controls">
-<button class="action" onclick="previousSlide()">السابق</button>
-<span id="slide-count"></span>
-<button class="action" onclick="nextSlide()">التالي</button>
-</div>
-</section>
+  <div class="hud-bottom">
+    <div id="serve-hint" class="serve-hint is-hidden">المس منطقة اللعب أو اضغط «أرسل الكرة»</div>
+    <button id="btn-serve" class="btn btn-serve is-hidden" type="button">أرسل الكرة</button>
+  </div>
 
-<section id="positions" class="panel hidden">
-<h2>🎯 وضعيات ومهارات اللعب</h2>
-<div class="rule-grid">
-<div class="rule-card">
-<h3>وضعية الاستعداد</h3>
-<p>القدمان متباعدتان بعرض الكتفين تقريبًا، والركبتان مثنيتان قليلًا، والجسم مائل للأمام والمضرب أمام الجسم.</p>
+  <div id="banner" class="banner is-hidden"><span id="banner-text"></span></div>
 </div>
-<div class="rule-card">
-<h3>الضربة الأمامية Forehand</h3>
-<p>تُستخدم الجهة الأمامية للمضرب، مع دوران الجسم ونقل الوزن باتجاه الضربة.</p>
-</div>
-<div class="rule-card">
-<h3>الضربة الخلفية Backhand</h3>
-<p>تُضرب الكرة بالجهة الخلفية للمضرب أمام الجسم مع الحفاظ على التوازن.</p>
-</div>
-<div class="rule-card">
-<h3>وضعية الإرسال</h3>
-<p>الوقوف خلف نهاية الطاولة، ووضع الكرة على راحة اليد المفتوحة استعدادًا لرميها وضربها.</p>
-</div>
-<div class="rule-card">
-<h3>الدفع Push</h3>
-<p>ضربة هادئة تستخدم لإرجاع الكرة مع إضفاء دوران خلفي عليها غالبًا.</p>
-</div>
-<div class="rule-card">
-<h3>الدوران العلوي Topspin</h3>
-<p>ضربة هجومية تجعل الكرة تدور للأمام وتساعد على توجيهها نحو ملعب المنافس.</p>
-</div>
-<div class="rule-card">
-<h3>الصد Block</h3>
-<p>إرجاع الكرة الهجومية للمنافس باستخدام حركة قصيرة ومضبوطة بالمضرب.</p>
-</div>
-<div class="rule-card">
-<h3>الضربة الساحقة Smash</h3>
-<p>ضربة هجومية سريعة تُستخدم غالبًا عندما تكون الكرة مرتفعة ومناسبة للهجوم.</p>
-</div>
-</div>
-</section>
 
-<footer>🏓 تعلم قوانين تنس الطاولة واستمتع باللعب بروح رياضية</footer>
-</main>
+<!-- ==================== القائمة الرئيسية ==================== -->
+<div id="menu" class="overlay">
+  <div class="panel panel-menu">
+    <h1 class="logo">تنس الطاولة <em>3D</em></h1>
+    <p class="tagline">كرة الطاولة ثلاثية الأبعاد — تحكم باللمس أو الفأرة</p>
+    <p class="credits">عمل طالبات ريناد العمودي-مشاعل المهري-اسيل محمد-ليتان فرحان-عيون ماجد-ايلاف</p>
 
+    <div class="field">
+      <span class="field-label">مستوى صعوبة الخصم</span>
+      <div class="segmented" id="difficulty">
+        <button type="button" data-level="easy" class="is-active">سهل</button>
+        <button type="button" data-level="medium">متوسط</button>
+        <button type="button" data-level="hard">محترف</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="btn-start" class="btn btn-primary" type="button">ابدأ اللعب</button>
+      <button id="btn-rules" class="btn btn-ghost" type="button">قوانين وطريقة اللعب</button>
+    </div>
+
+    <p class="foot-hint">للحصول على أفضل تجربة على الهاتف والآيباد، استخدم الوضع الأفقي (Landscape).</p>
+  </div>
+</div>
+
+<!-- ==================== نافذة القوانين ==================== -->
+<div id="rules" class="overlay is-hidden">
+  <div class="panel panel-rules">
+    <div class="panel-head">
+      <h2>قوانين وطريقة اللعب</h2>
+      <button id="btn-rules-close" class="icon-x" type="button" aria-label="إغلاق">✕</button>
+    </div>
+    <div id="rules-body" class="rules-body"></div>
+    <div class="panel-foot">
+      <button id="btn-rules-ok" class="btn btn-primary" type="button">فهمت، لنبدأ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== الإيقاف المؤقت ==================== -->
+<div id="pause" class="overlay is-hidden">
+  <div class="panel panel-small">
+    <h2>إيقاف مؤقت</h2>
+    <p class="go-sub" id="pause-sub"></p>
+    <div class="actions">
+      <button id="btn-resume" class="btn btn-primary" type="button">متابعة اللعب</button>
+      <button id="btn-restart" class="btn btn-ghost" type="button">إعادة المباراة</button>
+      <button id="btn-pause-rules" class="btn btn-ghost" type="button">قوانين وطريقة اللعب</button>
+      <button id="btn-quit" class="btn btn-ghost" type="button">الخروج للقائمة</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== نهاية المباراة ==================== -->
+<div id="gameover" class="overlay is-hidden">
+  <div class="panel panel-small">
+    <h2 id="go-title">انتهت المباراة</h2>
+    <p id="go-sub" class="go-sub"></p>
+    <div class="actions">
+      <button id="btn-again" class="btn btn-primary" type="button">إعادة اللعب</button>
+      <button id="btn-menu" class="btn btn-ghost" type="button">القائمة الرئيسية</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== الشرح التعليمي قبل اللعب (مع العرض 3D) ==================== -->
+<div id="tutorial" class="overlay is-hidden">
+  <div class="tut-card">
+    <div class="tut-top">
+      <span class="tut-badge">شرح اللعبة</span>
+      <span id="tut-dots" class="tut-dots"></span>
+    </div>
+    <h2 id="tut-title" class="tut-title"></h2>
+    <p id="tut-caption" class="tut-caption"></p>
+    <div id="tut-body" class="tut-body"></div>
+    <div class="tut-actions">
+      <button id="tut-prev" class="btn btn-ghost" type="button">السابق</button>
+      <button id="tut-next" class="btn btn-primary" type="button">التالي</button>
+    </div>
+    <button id="tut-skip" class="tut-skip" type="button">تخطّي الشرح والبدء مباشرة</button>
+  </div>
+</div>
+
+<!-- ==================== السكربتات ==================== -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>
-const slides=[
-{title:"1- مقدمة عن تنس الطاولة",content:["رياضة تُلعب بين لاعبين أو فريقين.","يستخدم اللاعب مضربًا لضرب كرة خفيفة فوق الشبكة.","الهدف تسجيل النقاط بجعل المنافس يفشل في إعادة الكرة بصورة صحيحة.","تعتمد اللعبة على سرعة الاستجابة والتركيز والتوازن."]},
-{title:"2- أدوات اللعبة وأبعادها",content:["طول الطاولة 2.74 متر وعرضها 1.525 متر.","ارتفاع سطح الطاولة 76 سم.","قطر الكرة 40 ملم.","ارتفاع الشبكة 15.25 سم.","المضرب يتكون من نصل مغطى بمطاط معتمد."]},
-{title:"3- قوانين الإرسال",content:["توضع الكرة على راحة اليد المفتوحة والثابتة.","تُرمى الكرة للأعلى بشكل شبه عمودي لمسافة لا تقل عن 16 سم.","تُضرب الكرة أثناء نزولها.","تلمس الكرة ملعب المرسل أولًا ثم ملعب المستقبل.","يجب أن تكون الكرة ظاهرة للمستقبل أثناء الإرسال.","في الزوجي يكون الإرسال قطريًا."]},
-{title:"4- احتساب النقاط",content:["يفوز اللاعب بالنقطة إذا فشل منافسه في إعادة الكرة بصورة صحيحة.","الشوط يتكون من 11 نقطة.","يجب الفوز بفارق نقطتين على الأقل.","عند التعادل 10-10 يستمر اللعب حتى يتقدم لاعب بفارق نقطتين.","تُلعب المباراة عادة من أفضل 5 أو 7 أشواط."]},
-{title:"5- تبادل الإرسال",content:["يتغير الإرسال بين اللاعبين كل نقطتين.","عند التعادل 10-10 يتغير الإرسال بعد كل نقطة.","في الزوجي يتناوب اللاعبون في الإرسال والاستقبال وضرب الكرة.","يجب الالتزام بترتيب الإرسال المحدد."]},
-{title:"6- الأخطاء الشائعة",content:["تنفيذ إرسال غير قانوني.","لمس الشبكة أثناء اللعب.","تحريك الطاولة أثناء اللعب.","لمس سطح اللعب باليد الحرة.","ضرب الكرة مرتين متتاليتين عمدًا.","فشل اللاعب في إعادة الكرة بصورة صحيحة."]},
-{title:"7- قواعد تبادل الكرة",content:["يجب أن تمر الكرة فوق الشبكة أو حولها.","يمكن أن تلمس الكرة الحافة العلوية للطاولة وتُحتسب صحيحة.","ملامسة الجانب العمودي للطاولة لا تُعد ضربة صحيحة.","يجب إعادة الكرة بعد ارتدادها مرة واحدة على ملعب اللاعب.","لا يجوز إعاقة الكرة قبل أن تعبر إلى جهة اللاعب."]},
-{title:"8- وضعية الاستعداد",content:["الوقوف مع إبعاد القدمين بمقدار عرض الكتفين تقريبًا.","ثني الركبتين قليلًا.","إمالة الجسم إلى الأمام.","إمساك المضرب أمام الجسم.","توزيع وزن الجسم على القدمين للاستعداد للحركة."]},
-{title:"9- الوضعية الأمامية والخلفية",content:["Forehand: ضرب الكرة بالجهة الأمامية للمضرب مع دوران الجسم نحو الضربة.","Backhand: ضرب الكرة بالجهة الخلفية للمضرب أمام الجسم.","المحافظة على التوازن أثناء تنفيذ الضربتين.","تختلف زاوية المضرب حسب اتجاه الكرة وسرعتها ودورانها."]},
-{title:"10- أنواع الضربات",content:["Forehand Drive: ضربة هجومية أمامية.","Backhand Drive: ضربة هجومية خلفية.","Push: ضربة دفع خفيفة لإرجاع الكرة.","Topspin: ضربة بدوران علوي للأمام.","Block: صد ضربة المنافس وإرجاعها.","Smash: ضربة هجومية قوية."]},
-{title:"11- قوانين اللعب الزوجي",content:["يتكون كل فريق من لاعبين.","يكون الإرسال قطريًا.","يتبادل لاعبا الفريق ضرب الكرة بالتناوب.","يجب الالتزام بترتيب الإرسال والاستقبال.","الفريق الذي يفشل في إعادة الكرة بصورة صحيحة يخسر النقطة."]},
-{title:"12- متى تُعاد النقطة؟",content:["إذا لمس الإرسال الشبكة ثم وصل بصورة صحيحة إلى ملعب المستقبل.","إذا حدث ظرف خارجي أثّر في سير اللعب.","إذا لم يكن المستقبل مستعدًا ولم يحاول ضرب الكرة.","تُعاد النقطة دون احتسابها لأي لاعب."]},
-{title:"13- معلومات علمية عن تنس الطاولة",content:["تعتمد اللعبة على سرعة الاستجابة والتوافق بين العين واليد.","يؤثر دوران الكرة في مسارها وارتدادها.","تؤثر سرعة الضربة وزاويتها في اتجاه الكرة.","يساعد التوازن ومركز الثقل على الحركة السريعة.","تؤثر طبيعة سطح المضرب والكرة في مقدار الدوران والاحتكاك."]}
-];
-
-let currentSlide=0;
-function renderSlide(){
- const s=slides[currentSlide];
- document.getElementById("slide-title").textContent=s.title;
- const ul=document.createElement("ul");
- s.content.forEach(item=>{
-  const li=document.createElement("li");
-  li.textContent=item;
-  ul.appendChild(li);
- });
- const content=document.getElementById("slide-content");
- content.replaceChildren(ul);
- document.getElementById("slide-count").textContent=(currentSlide+1)+" / "+slides.length;
-}
-function nextSlide(){if(currentSlide<slides.length-1){currentSlide++;renderSlide();}}
-function previousSlide(){if(currentSlide>0){currentSlide--;renderSlide();}}
-function showSection(id){
- document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
- document.getElementById(id).classList.remove("hidden");
-}
-renderSlide();
+  // احتياطي في حال تعذّر تحميل الـ CDN الأول
+  if (!window.THREE) {
+    document.write('<script src="https://unpkg.com/three@0.149.0/build/three.min.js"><\/script>');
+  }
 </script>
+<script src="audio.js"></script>
+<script src="rules.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
